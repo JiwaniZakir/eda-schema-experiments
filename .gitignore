@@ -1,0 +1,9 @@
+# Never commit these. tfevents carry z-scored targets 200-700x off the real
+# values and are not an input to anything.
+**/events.out.tfevents*
+
+# Regenerable and ~380 KB each; these go to a GitHub Release.
+**/*.png
+
+__pycache__/
+.DS_Store
