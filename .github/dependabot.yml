@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # Actions only. This repository holds data and submissions, not a Python
+  # project - there is no pyproject.toml or lockfile here, and the validator it
+  # runs comes from the site repo, which has its own Dependabot config.
+  #
+  # This matters for the SHA-pinned workflows: pinning is only safe to maintain
+  # because Dependabot updates pins. Without this file the pins would rot.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+    groups:
+      actions:
+        patterns: ["*"]
