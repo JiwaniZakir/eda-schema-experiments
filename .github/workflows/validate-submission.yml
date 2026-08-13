@@ -50,9 +50,16 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          changed=$(git diff --name-only "$BASE_SHA"...HEAD -- submissions/ | wc -l)
+          # Only record extensions count, matching tools/submissions.py SUFFIXES.
+          # A plain `-- submissions/` pathspec counts anything, including this
+          # directory's own README, and then --require-nonempty fires on a docs
+          # change that adds no records - which it promptly did on the first run.
+          # The trigger has to ask the same question the scanner answers.
+          changed=$(git diff --name-only "$BASE_SHA"...HEAD -- \
+            'submissions/**/*.json' 'submissions/**/*.yaml' 'submissions/**/*.yml' \
+            | wc -l)
           echo "count=$changed" >> "$GITHUB_OUTPUT"
-          echo "the pull request changes $changed file(s) under submissions/"
+          echo "the pull request changes $changed submission record(s)"
 
       - name: JSON Schema and guard layers 1 to 5
         working-directory: .site
