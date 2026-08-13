@@ -21,19 +21,19 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history so the base commit is present and the diff below can be
           # computed locally rather than trusting an event field for it.
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
 
       - name: Check out the leaderboard's validator
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: JiwaniZakir/eda-schema-leaderboard
           path: .site
@@ -117,7 +117,7 @@ jobs:
     env:
       MAX_FILE_MB: 1
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
