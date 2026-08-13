@@ -73,8 +73,35 @@ jobs:
           # the number of records it examined. --require-nonempty makes an empty
           # scan a failure when the PR did touch submissions/, so "found nothing"
           # can no longer be mistaken for "found nothing wrong".
-          uv sync --all-extras
-          uv run eda-validate --submissions "$SUBMISSIONS" $REQUIRE
+          #
+          # Plain `uv sync`, NOT --all-extras. The site's `ingest` extra pulls
+          # torch and the whole CUDA stack - about 2.5 GB, measured - which this
+          # job has no use for. It is also the wrong instinct on the one runner
+          # that handles untrusted submissions: every package installed here is
+          # attack surface, and none of it is needed to validate JSON.
+          uv sync
+
+          set +e
+          out=$(uv run eda-validate --submissions "$SUBMISSIONS" $REQUIRE 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$out"
+
+          # A guard on the guard. `eda-validate` took no arguments until the
+          # --submissions flag landed, and argparse was not in the picture - so an
+          # older validator does not reject the flag, it silently ignores it and
+          # exits 0. That is exactly what happened on this workflow's first run:
+          # `validate: 3 checks, 0 failures`, no submission count, green tick,
+          # submission never opened.
+          #
+          # The count line is the proof the flag was honoured. Its absence means
+          # we are validating nothing, whatever the exit status says.
+          if ! printf '%s' "$out" | grep -q "submissions from"; then
+            echo "::error::the validator did not report a submission count; it ignored --submissions and examined nothing"
+            exit 1
+          fi
+
+          exit $status
 
   size:
     runs-on: ubuntu-latest
