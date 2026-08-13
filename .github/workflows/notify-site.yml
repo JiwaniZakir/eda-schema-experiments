@@ -6,25 +6,45 @@ on:
 
 permissions: {}
 
+# This workflow has never actually dispatched. SITE_DISPATCH_TOKEN was unset, so
+# it printed a notice and exited 0 - reporting success on every push to main
+# while doing nothing, which left the site's repository_dispatch path entirely
+# untested behind a green tick.
+#
+# Now a repository VARIABLE gates the job. `secrets` is not available in a
+# job-level `if:` but `vars` is, so when dispatch is not turned on the job does
+# not run and the workflow reports SKIPPED rather than success. When it IS turned
+# on and the credential is missing, that is a hard failure, because at that point
+# a silent no-op is a broken deploy chain rather than an unconfigured one.
+#
+# TO ENABLE:
+#   1. Create a fine-grained PAT scoped to JiwaniZakir/eda-schema-leaderboard
+#      only, with Contents: read and write. Nothing else.
+#   2. Store it as the secret SITE_DISPATCH_TOKEN.
+#   3. Set the repository variable SITE_DISPATCH_ENABLED to "true".
+#
+# This is the one sanctioned stored credential in either repository. GITHUB_TOKEN
+# cannot dispatch across repositories, and the workload identity federation used
+# for the Claude action covers the Anthropic side only, not GitHub's.
+
 jobs:
   dispatch:
+    if: vars.SITE_DISPATCH_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Tell the site to rebuild
         env:
-          # A fine-grained PAT with contents:write on the site repo only.
-          # GITHUB_TOKEN cannot dispatch across repositories.
-          #
-          # No payload is sent. The site's deploy workflow deliberately ignores
-          # client_payload and always builds its own main, so nothing here can
-          # influence what gets published.
           TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::notice::SITE_DISPATCH_TOKEN is not set; skipping rebuild trigger."
-            exit 0
+            echo "::error::SITE_DISPATCH_ENABLED is true but SITE_DISPATCH_TOKEN is not set"
+            exit 1
           fi
+
+          # No payload is sent. The site's deploy workflow deliberately ignores
+          # client_payload and always builds its own main, so nothing here can
+          # influence what gets published.
           curl -sSf -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $TOKEN" \

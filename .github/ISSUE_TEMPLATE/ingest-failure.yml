@@ -1,0 +1,53 @@
+name: My submission fails to ingest
+description: Derivation broke on a folder that follows the documented layout
+title: "[ingest]: "
+labels: ["parser"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This is our bug, not yours.**
+
+        Nothing is asked of submitters. Folders are ingested exactly as they come
+        off the cluster, and every field is derived. If derivation fails on your
+        folder, the parser needs fixing - please do not add a metadata file to
+        work around it, because that defeats the point.
+
+  - type: input
+    id: path
+    attributes:
+      label: Path to the folder
+      placeholder: submissions/your-name/total_area_prediction/...
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: What CI reported
+      description: Paste the failing job output. It will be formatted as a code block.
+      render: shell
+    validations:
+      required: true
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Which check failed
+      options:
+        - schema
+        - size
+        - Both
+        - Neither, the numbers came out wrong
+    validations:
+      required: true
+
+  - type: textarea
+    id: layout
+    attributes:
+      label: Directory layout
+      description: >-
+        The output of `find <your folder> -maxdepth 4 -type d`. Stage names
+        contain underscores and PDK directory names are uppercase, and most
+        parse failures come down to one of those two.
+      render: shell

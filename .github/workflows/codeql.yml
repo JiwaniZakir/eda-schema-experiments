@@ -1,0 +1,72 @@
+name: codeql
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions: {}
+
+# Actions are pinned to commit SHAs because the analyze job holds
+# `security-events: write`. Same rule as the site repo: any workflow with a write
+# scope is pinned, so a retagged upstream cannot reach it.
+
+jobs:
+  # CodeQL hard-errors with "could not process any code written in Python" when a
+  # language has no source, and this repository holds data, not code - there is
+  # no Python here until a submission arrives carrying predict.py.
+  #
+  # This was not theoretical. The first version of this file listed
+  # [actions, python] unconditionally and `analyze (python)` failed on its very
+  # first run with exit code 32. Detecting instead means the Python leg starts by
+  # itself the moment a submission lands, rather than sitting red until someone
+  # remembers to re-enable it - or worse, being deleted because it was noisy, on
+  # the one repository where untrusted Python is the whole point.
+  #
+  # `actions` always applies: the workflows themselves are this repo's executable
+  # surface.
+  detect:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      languages: ${{ steps.pick.outputs.languages }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - id: pick
+        run: |
+          langs='["actions"]'
+          if [ -n "$(git ls-files '*.py')" ]; then
+            langs='["actions","python"]'
+          fi
+          echo "languages=$langs" >> "$GITHUB_OUTPUT"
+          echo "analysing: $langs"
+
+  analyze:
+    needs: detect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.detect.outputs.languages) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@c4dd10e44af883a891fe31ced449bcb4a6728b9b # v3
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@c4dd10e44af883a891fe31ced449bcb4a6728b9b # v3
+        with:
+          category: /language:${{ matrix.language }}

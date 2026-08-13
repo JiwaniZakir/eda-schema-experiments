@@ -1,0 +1,30 @@
+# Every path needs an owner that GitHub can actually resolve.
+#
+# A handle that does not resolve makes the whole rule silently inert: GitHub does
+# not warn, it just never requests the review. PLAN.md lists @pratik for
+# submissions/**, but that is a placeholder, not a real handle. It is deliberately
+# omitted until confirmed, and added at the Phase 12 transfer alongside the
+# required-review rule.
+#
+# Note also that on a personal-account repository a code owner must have write
+# access, and teams cannot be granted access at all. So @org/team entries would
+# be inert here even if written correctly. They become usable after transfer to
+# drexel-ice, not before.
+
+* @JiwaniZakir
+
+# This is the untrusted-input boundary. Everything under here arrives from
+# outside the lab: checkpoints are pickles and predict.py is arbitrary Python.
+/submissions/                 @JiwaniZakir
+
+# The workflows are the executable surface of this repository. A change here can
+# turn a read-only validation job into one holding a write token, which is
+# exactly the failure mode CODEOWNERS exists to slow down.
+/.github/                     @JiwaniZakir
+
+# TODO(phase-12): once real handles are confirmed, restore these AND enable
+# require_code_owner_reviews with required_approving_review_count: 1. Until both
+# are on, CODEOWNERS is advisory only.
+#
+#   /submissions/             @pratik-handle
+#   /.github/                 @JiwaniZakir @second-reviewer
